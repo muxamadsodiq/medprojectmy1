@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Symptom Checker - Groq Powered</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 800px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .setup-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .setup-section label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .setup-section input, .setup-section textarea {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+
+        .setup-section button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+
+        .setup-section button:hover {
+            background: #5568d3;
+        }
+
+        .conversation {
+            margin-bottom: 30px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 12px;
+            border-radius: 8px;
+            animation: slideIn 0.3s ease-in;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            background: #667eea;
+            color: white;
+            margin-left: 20px;
+            text-align: right;
+        }
+
+        .message.assistant {
+            background: #e8eaf6;
+            color: #333;
+            margin-right: 20px;
+        }
+
+        .message.system {
+            background: #fff3cd;
+            color: #856404;
+            text-align: center;
+            font-style: italic;
+        }
+
+        .message.diagnosis {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .questions-section {
+            margin-bottom: 20px;
+        }
+
+        .question-text {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option-btn {
+            padding: 12px;
+            border: 2px solid #ddd;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.3s;
+            font-size: 14px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .option-btn:hover {
+            border-color: #667eea;
+            background: #f8f9fa;
+            transform: translateX(5px);
+        }
+
+        .option-btn:active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .status {
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 12px;
+        }
+
+        .status.ready {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.loading-status {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .symptom-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .symptom-input input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .symptom-input button {
+            padding: 12px 24px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+
+        .symptom-input button:hover {
+            background: #5568d3;
+        }
+
+        .symptom-input button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .reset-btn {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-top: 20px;
+            width: 100%;
+            transition: background 0.3s;
+        }
+
+        .reset-btn:hover {
+            background: #5a6268;
+        }
+
+        .diagnosis-result {
+            margin-top: 20px;
+            padding: 20px;
+            background: linear-gradient(135deg, #d4edda 0%, #c8e6c9 100%);
+            border-left: 4px solid #28a745;
+            border-radius: 8px;
+        }
+
+        .diagnosis-result h3 {
+            color: #155724;
+            margin-bottom: 10px;
+        }
+
+        .diagnosis-result p {
+            color: #155724;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 22px;
+            }
+
+            .option-btn {
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏥 AI Symptom Checker</h1>
+            <p>Powered by Groq - Dynamic AI-driven Diagnosis</p>
+        </div>
+
+        <div class="setup-section">
+            <label for="apiKey">API Key (from token.txt):</label>
+            <input type="password" id="apiKey" placeholder="Paste your Groq API key here...">
+            <button onclick="initializeChecker()">Initialize Checker</button>
+            <div id="setupStatus" class="status" style="display: none;"></div>
+        </div>
+
+        <div id="mainContent" style="display: none;">
+            <div id="statusMessage" class="status" style="display: none;"></div>
+
+            <div class="symptom-input">
+                <input type="text" id="symptomInput" placeholder="Describe your symptoms...">
+                <button onclick="startSymptomCheck()" id="startBtn">Start Assessment</button>
+            </div>
+
+            <div class="conversation" id="conversation"></div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Groq is analyzing your symptoms...</p>
+            </div>
+
+            <div class="questions-section" id="questionsSection" style="display: none;">
+                <div class="question-text" id="questionText"></div>
+                <div class="options" id="optionsContainer"></div>
+            </div>
+
+            <div id="diagnosisContainer"></div>
+
+            <button class="reset-btn" onclick="resetChecker()" style="display: none;" id="resetBtn">Start New Assessment</button>
+        </div>
+    </div>
+
+    <script>
+        let apiKey = '';
+        let conversationHistory = [];
+        let symptoms = [];
+        let assessmentActive = false;
+        let apiClient = null;
+
+        // Initialize API client
+        async function initializeChecker() {
+            const keyInput = document.getElementById('apiKey');
+            apiKey = keyInput.value.trim();
+
+            if (!apiKey) {
+                showSetupStatus('Please enter your API key', 'error');
+                return;
+            }
+
+            try {
+                showSetupStatus('Initializing...', 'loading-status');
+                
+                // Test the API connection
+                const response = await fetch('https://api.groq.com/openai/v1/models', {
+                    headers: {
+                        'Authorization': `Bearer ${apiKey}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error('Invalid API key or network error');
+                }
+
+                showSetupStatus('✓ Connected successfully!', 'ready');
+                
+                // Hide setup section and show main content
+                setTimeout(() => {
+                    document.querySelector('.setup-section').style.display = 'none';
+                    document.getElementById('mainContent').style.display = 'block';
+                }, 500);
+
+            } catch (error) {
+                showSetupStatus('❌ Connection failed: ' + error.message, 'error');
+            }
+        }
+
+        function showSetupStatus(message, type) {
+            const statusDiv = document.getElementById('setupStatus');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+            statusDiv.style.display = 'block';
+        }
+
+        function showStatus(message, type = 'loading-status') {
+            const statusDiv = document.getElementById('statusMessage');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+            statusDiv.style.display = 'block';
+        }
+
+        function hideStatus() {
+            const statusDiv = document.getElementById('statusMessage');
+            statusDiv.style.display = 'none';
+        }
+
+        async function startSymptomCheck() {
+            const symptomInput = document.getElementById('symptomInput');
+            const initialSymptom = symptomInput.value.trim();
+
+            if (!initialSymptom) {
+                showStatus('Please describe your main symptoms', 'error');
+                return;
+            }
+
+            symptoms = [initialSymptom];
+            conversationHistory = [];
+            assessmentActive = true;
+
+            // Hide input section
+            document.querySelector('.symptom-input').style.display = 'none';
+            document.getElementById('resetBtn').style.display = 'block';
+
+            // Add initial symptom to conversation
+            addMessage(initialSymptom, 'user');
+            showStatus('Initializing assessment...', 'loading-status');
+
+            // Get first question
+            await generateNextQuestion(initialSymptom);
+        }
+
+        async function generateNextQuestion(userInput) {
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('questionsSection').style.display = 'none';
+
+            try {
+                // Add user input to conversation history
+                conversationHistory.push({
+                    role: 'user',
+                    content: userInput
+                });
+
+                const systemPrompt = `You are a medical symptom assessment AI. Your job is to:
+1. Ask targeted medical questions to narrow down the diagnosis
+2. Based on symptoms described, ask for clarification or additional symptoms
+3. Ask about duration, severity, associated symptoms, and medical history
+4. When you have gathered enough information (at least 3-4 exchanges or clear symptom pattern), provide a preliminary assessment
+5. Always provide 3-4 specific response options for the user to choose from
+6. Format your response as JSON with these exact fields:
+{
+    "question": "Your question here?",
+    "options": ["Option 1", "Option 2", "Option 3", "Option 4"],
+    "isDiagnosis": false,
+    "diagnosis": null,
+    "explanation": null
+}
+
+When you're ready to provide diagnosis:
+{
+    "question": null,
+    "options": [],
+    "isDiagnosis": true,
+    "diagnosis": "Likely condition/conditions",
+    "explanation": "Detailed explanation and recommendations"
+}
+
+Current symptoms gathered: ${JSON.stringify(symptoms)}
+Total exchanges: ${conversationHistory.length}`;
+
+                const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${apiKey}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        model: 'groq/compound',
+                        messages: [
+                            {
+                                role: 'system',
+                                content: systemPrompt
+                            },
+                            ...conversationHistory
+                        ],
+                        temperature: 0.7,
+                        max_tokens: 1024
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error?.message || 'API Error');
+                }
+
+                const data = await response.json();
+                const aiResponse = data.choices[0].message.content;
+
+                // Parse AI response
+                let parsedResponse;
+                try {
+                    // Try to extract JSON from the response
+                    const jsonMatch = aiResponse.match(/\{[\s\S]*\}/);
+                    parsedResponse = JSON.parse(jsonMatch ? jsonMatch[0] : aiResponse);
+                } catch (e) {
+                    console.error('JSON Parse Error:', e);
+                    // Fallback: create a question from the response
+                    parsedResponse = {
+                        question: aiResponse,
+                        options: ["Yes", "No", "Maybe", "Not applicable"],
+                        isDiagnosis: false
+                    };
+                }
+
+                document.getElementById('loading').style.display = 'none';
+                hideStatus();
+
+                // Add AI response to conversation
+                conversationHistory.push({
+                    role: 'assistant',
+                    content: JSON.stringify(parsedResponse)
+                });
+
+                if (parsedResponse.isDiagnosis) {
+                    // Show diagnosis
+                    addMessage(parsedResponse.diagnosis, 'assistant');
+                    showDiagnosis(parsedResponse.diagnosis, parsedResponse.explanation);
+                    assessmentActive = false;
+                    document.getElementById('questionsSection').style.display = 'none';
+                } else {
+                    // Show next question with options
+                    addMessage(parsedResponse.question, 'assistant');
+                    displayQuestion(parsedResponse.question, parsedResponse.options);
+                }
+
+            } catch (error) {
+                document.getElementById('loading').style.display = 'none';
+                showStatus('Error: ' + error.message, 'error');
+                console.error('Error:', error);
+            }
+        }
+
+        function displayQuestion(question, options) {
+            document.getElementById('questionText').textContent = question;
+            const optionsContainer = document.getElementById('optionsContainer');
+            optionsContainer.innerHTML = '';
+
+            options.forEach(option => {
+                const button = document.createElement('button');
+                button.className = 'option-btn';
+                button.textContent = option;
+                button.onclick = () => selectOption(option, question);
+                optionsContainer.appendChild(button);
+            });
+
+            document.getElementById('questionsSection').style.display = 'block';
+        }
+
+        async function selectOption(selectedOption, question) {
+            // Record the selection
+            addMessage(selectedOption, 'user');
+            symptoms.push(selectedOption);
+
+            document.getElementById('questionsSection').style.display = 'none';
+
+            // Generate next question based on selection
+            await generateNextQuestion(selectedOption);
+        }
+
+        function addMessage(text, role) {
+            const conversation = document.getElementById('conversation');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}`;
+            messageDiv.textContent = text;
+            conversation.appendChild(messageDiv);
+            conversation.scrollTop = conversation.scrollHeight;
+        }
+
+        function showDiagnosis(diagnosis, explanation) {
+            const diagnosisContainer = document.getElementById('diagnosisContainer');
+            diagnosisContainer.innerHTML = `
+                <div class="diagnosis">
+                    <div class="message diagnosis">
+                        <strong>Assessment Complete</strong>
+                    </div>
+                </div>
+                <div class="diagnosis-result">
+                    <h3>🏥 Preliminary Assessment</h3>
+                    <p><strong>Likely Condition:</strong> ${diagnosis}</p>
+                    <p><strong>Details & Recommendations:</strong></p>
+                    <p>${explanation}</p>
+                    <hr style="margin: 15px 0; border: none; border-top: 1px solid rgba(0,0,0,0.1);">
+                    <p style="font-size: 12px; font-style: italic; margin-top: 15px;">
+                        ⚠️ <strong>Disclaimer:</strong> This assessment is for informational purposes only and is not a professional medical diagnosis. 
+                        Always consult with a qualified healthcare provider for accurate diagnosis and treatment.
+                    </p>
+                </div>
+            `;
+        }
+
+        function resetChecker() {
+            // Reset all state
+            symptoms = [];
+            conversationHistory = [];
+            assessmentActive = false;
+
+            // Reset UI
+            document.getElementById('conversation').innerHTML = '';
+            document.getElementById('diagnoseContainer').innerHTML = '';
+            document.getElementById('questionsSection').style.display = 'none';
+            document.getElementById('symptomInput').value = '';
+            document.querySelector('.symptom-input').style.display = 'flex';
+            document.getElementById('resetBtn').style.display = 'none';
+            hideStatus();
+        }
+
+        // Load API key from file on page load
+        window.addEventListener('load', async () => {
+            try {
+                const response = await fetch('token.txt');
+                if (response.ok) {
+                    const token = await response.text();
+                    document.getElementById('apiKey').value = token.trim();
+                }
+            } catch (error) {
+                console.log('Could not auto-load token file (expected for browser access)');
+            }
+        });
+    </script>
+</body>
+</html>

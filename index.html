@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="uz">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Interaktiv 3D Tibbiy Diagnostika</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+
+    <section id="entryScreen" class="entry-screen">
+      <div class="entry-card glass">
+        <h1>3D Tibbiy Diagnostika</h1>
+        <p>Avval ma'lumotlarni kiriting, keyin diagnostika oynasiga o'tasiz.</p>
+        <p id="entryStatus" class="entry-status"></p>
+
+        <form id="entryForm" class="entry-form" data-inline-submit-hook="1">
+          <label>
+            <span>Ism</span>
+            <input id="entryFirstName" type="text" placeholder="Masalan: Ali" required />
+          </label>
+
+          <label>
+            <span>Familiya</span>
+            <input id="entryLastName" type="text" placeholder="Masalan: Karimov" required />
+          </label>
+
+          <label>
+            <span>Yosh yoki tug'ilgan yil</span>
+            <input id="birthYearInput" type="number" min="1" max="2026" placeholder="Masalan: 22 yoki 2004" required />
+          </label>
+
+          <label>
+            <span>Gender</span>
+            <select id="entryGender" required>
+              <option value="">Tanlang</option>
+              <option value="male">Erkak</option>
+              <option value="female">Ayol</option>
+            </select>
+          </label>
+
+          <button id="enterAppBtn" class="btn restart" type="submit">Kirish</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="appScreen" class="hidden-screen">
+      <header class="topbar glass">
+        <div class="topbar-row">
+          <div>
+            <h1>3D Tibbiy Diagnostika</h1>
+            <p>Tanadagi og'riq nuqtasini bosing va savollarga javob bering.</p>
+          </div>
+          <div class="topbar-nav">
+            <button id="manualLabelBtn" class="viewer-btn" type="button">Belgilash</button>
+            <button id="openDiagnosticBtn" class="viewer-btn" type="button">Diagnostika</button>
+            <button id="openHelpBtn" class="viewer-btn" type="button">Yordam</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="app-grid">
+        <section class="viewer-wrap glass">
+          <canvas id="scene"></canvas>
+          <div class="viewer-controls glass-soft">
+            <button id="zoomInBtn" class="viewer-btn" type="button">+</button>
+            <button id="zoomOutBtn" class="viewer-btn" type="button">-</button>
+            <button id="resetViewBtn" class="viewer-btn" type="button">Reset</button>
+            <button id="viewFrontBtn" class="viewer-btn" type="button">Old</button>
+            <button id="viewBackBtn" class="viewer-btn" type="button">Orqa</button>
+            <button id="viewLeftBtn" class="viewer-btn" type="button">Chap</button>
+            <button id="viewRightBtn" class="viewer-btn" type="button">O'ng</button>
+            <button id="viewTopBtn" class="viewer-btn" type="button">Tepa</button>
+            <button id="viewBottomBtn" class="viewer-btn" type="button">Past</button>
+          </div>
+          <div class="viewer-help glass-soft">
+            Modelda kerakli nuqtani bosing: peshona, qosh, ko'z, burun, quloq, yonoq, og'iz, tish,
+            tomoq, ko'krak, qorin, buyrak, bo'yin, bel, yelka, yuqori qo'l, son, tizza, boldir, tirsak, barmoq va tovon.
+          </div>
+        </section>
+
+        <aside class="panel glass" id="diagnosticPanel">
+          <div class="panel-header">
+            <h2 id="panelTitle">Diagnostika paneli</h2>
+            <span class="badge" id="riskBadge">Kutilmoqda</span>
+          </div>
+
+          <div id="profileSummary" class="selected-part">Bemor ma'lumotlari yuklanmoqda...</div>
+
+          <div id="selectedPart" class="selected-part">Hozircha tana qismi tanlanmagan.</div>
+          <div id="runtimeStatus" class="selected-part">Dastur yuklanmoqda...</div>
+
+          <div id="subpartBlock" class="question-block hidden">
+            <div class="step">2-bosqich: aniq tuzilmani tanlash</div>
+            <h3 id="subpartTitle">Qaysi qism ko'proq og'riyapti?</h3>
+            <div id="subpartActions" class="chip-grid"></div>
+          </div>
+
+          <div id="manualLabelBlock" class="question-block hidden">
+            <div class="step">Qo'lda belgilash</div>
+            <h3 id="manualLabelTitle">Bosilgan nuqtaga to'g'ri nom bering</h3>
+            <p id="manualLabelCoord" class="manual-coord"></p>
+            <label class="manual-select-wrap">
+              <span>Hudud nomi</span>
+              <select id="manualRegionSelect"></select>
+            </label>
+            <div class="actions">
+              <button id="saveManualLabelBtn" class="btn yes" type="button">Saqlash</button>
+              <button id="cancelManualLabelBtn" class="btn no" type="button">Bekor qilish</button>
+            </div>
+          </div>
+
+          <div id="questionBlock" class="question-block hidden">
+            <div class="step" id="stepInfo"></div>
+            <h3 id="questionText"></h3>
+            <div class="actions">
+              <button id="yesBtn" class="btn yes">Ha</button>
+              <button id="noBtn" class="btn no">Yo'q</button>
+            </div>
+          </div>
+
+          <div id="resultBlock" class="result-block hidden">
+            <h3>Taxminiy natija</h3>
+            <p><strong>Bemor:</strong> <span id="resultPatient"></span></p>
+            <p><strong>Shubha:</strong> <span id="resultDiagnosis"></span></p>
+            <p><strong>Mumkin kasalliklar:</strong> <span id="resultPossibilities"></span></p>
+            <p><strong>Mutaxassis:</strong> <span id="resultSpecialist"></span></p>
+            <p><strong>Yo'naltirish:</strong> <span id="resultRoute"></span></p>
+            <p><strong>Xavf darajasi:</strong> <span id="resultRisk"></span></p>
+            <p><strong>Profilga doir tahlil:</strong> <span id="resultProfileImpact"></span></p>
+            <p><strong>Tavsiya:</strong> <span id="resultAdvice"></span></p>
+            <p class="result-warning">Yakuniy tashxis uchun shifokorga murojaat qiling.</p>
+            <button id="restartBtn" class="btn restart">Qayta boshlash</button>
+          </div>
+
+          <div class="source-note">
+            Eslatma: Bu tizim Mayo Clinic va NHS uslubidagi ochiq manbalardagi umumiy simptomlar asosida yo'naltiruvchi tavsiya beradi.
+            Yakuniy tashxis uchun shifokorga murojaat qiling.
+          </div>
+        </aside>
+      </main>
+    </section>
+
+    <section id="helpScreen" class="hidden-screen">
+      <header class="topbar glass">
+        <div class="topbar-row">
+          <div>
+            <h1>Yordam Va Bog'lanish</h1>
+            <p>Platforma ishlashi bo'yicha yordam va tezkor aloqa.</p>
+          </div>
+          <div class="topbar-nav">
+            <button id="backToDiagnosticBtn" class="viewer-btn" type="button">Orqaga</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="app-grid">
+        <section class="viewer-wrap glass">
+          <div class="help-card glass-soft">
+            <h3>Qanday foydalaniladi</h3>
+            <p>1) Kirishda ma'lumot kiriting va gender tanlang.</p>
+            <p>2) 3D modelda aniq nuqtani bosing.</p>
+            <p>3) Ichki tuzilmani tanlang.</p>
+            <p>4) Savollarga javob berib yo'naltirish natijasini oling.</p>
+
+            <h3>Biz Bilan Bog'lanish</h3>
+            <a class="telegram-btn" href="https://t.me/Muhammad_Sodiqk" target="_blank" rel="noopener noreferrer">Telegram</a>
+          </div>
+        </section>
+
+        <aside class="panel glass">
+          <div class="panel-header">
+            <h2>Yordam Paneli</h2>
+            <span class="badge">Online</span>
+          </div>
+          <div class="selected-part">Aniqlik muammosi bo'lsa model tomoni (old/orqa/chap/o'ng/tepa/past) ni tanlab qayta bosing.</div>
+          <div class="selected-part">Bosilgan hudud nomini tekshiring. Noto'g'ri bo'lsa yana aniqroq joyga bosing.</div>
+          <div class="selected-part">Har bir hudud ichida organ/qatlam variantidan to'g'risini tanlang.</div>
+        </aside>
+      </main>
+    </section>
+
+    <script>
+      window.__appStatus = function (msg) {
+        var el = document.getElementById("runtimeStatus");
+        if (el) el.textContent = msg;
+      };
+      window.__entryStatus = function (msg) {
+        var el = document.getElementById("entryStatus");
+        if (el) el.textContent = msg || "";
+      };
+
+      window.__inlineHandleEntrySubmit = function () {
+        if (typeof window.__handleEntrySubmit === "function") {
+          window.__entryStatus("");
+          window.__handleEntrySubmit();
+          return;
+        }
+
+        window.__entryStatus("3D modul yuklanmoqda... 1-2 soniya kutib yana urinilmoqda.");
+        var attempt = 0;
+        var timer = setInterval(function () {
+          attempt += 1;
+          if (typeof window.__handleEntrySubmit === "function") {
+            clearInterval(timer);
+            window.__entryStatus("");
+            window.__handleEntrySubmit();
+            return;
+          }
+          if (attempt >= 12) {
+            clearInterval(timer);
+            window.__entryStatus("3D modul yuklanmadi. Sahifani yangilang (Ctrl/Cmd+Shift+R).");
+            window.__appStatus("Modul hali tayyor emas: script yuklanishini tekshiring.");
+          }
+        }, 250);
+      };
+
+      document.addEventListener("DOMContentLoaded", function () {
+        var form = document.getElementById("entryForm");
+        if (!form) return;
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+          window.__inlineHandleEntrySubmit();
+        });
+      });
+
+      window.addEventListener("error", function (e) {
+        window.__entryStatus("JS xato: " + (e.message || "Noma'lum xato"));
+        window.__appStatus("JS xato: " + (e.message || "Noma'lum xato"));
+      });
+      window.addEventListener("unhandledrejection", function (e) {
+        var reason = e.reason && e.reason.message ? e.reason.message : "Promise xatosi";
+        window.__entryStatus("Modul xato: " + reason);
+        window.__appStatus("Modul xato: " + reason);
+      });
+    </script>
+    <script type="module" src="./script.js?v=35"></script>
+  </body>
+</html>
