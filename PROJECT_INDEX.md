@@ -143,7 +143,7 @@ chmod +x start_symptom_checker.sh
 
 Your API key is already in `token.txt`:
 ```
-you api key
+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
 ```
 
 ### Server Mode
